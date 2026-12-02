@@ -12,6 +12,7 @@
       <select id="id_tipo_documento" name="id_tipo_documento" required>
         {% for type in types %}<option value="{{ type.id_tipo_documento }}">{{ type.nombre }}</option>{% endfor %}
       </select>
+      <p class="muted">Para fotografías del estado físico, selecciona “Estado físico del panel” y sube una imagen PNG o JPEG.</p>
       <label for="numero_version">Número de versión</label><input id="numero_version" name="numero_version" maxlength="20" placeholder="1.0" required>
       <label for="notas">Notas de esta versión</label><textarea id="notas" name="notas" rows="2"></textarea>
       <label for="archivo">Archivo (PDF, PNG o JPEG; máximo 20 MB)</label>

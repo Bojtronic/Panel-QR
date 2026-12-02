@@ -6,9 +6,10 @@
   <form method="post" class="card">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="table-wrap"><table class="permission-table">
-      <thead><tr><th>Permiso</th>{% for role in roles %}<th>{{ role.nombre }}</th>{% endfor %}</tr></thead>
+      <caption class="sr-only">Permisos asignados a cada rol</caption>
+      <thead><tr><th scope="col">Permiso</th>{% for role in roles %}<th scope="col">{{ role.nombre }}</th>{% endfor %}</tr></thead>
       <tbody>{% for permission in permissions %}
-        <tr><td><code>{{ permission.codigo }}</code><small>{{ permission.descripcion }}</small></td>
+        <tr><th scope="row"><code>{{ permission.codigo }}</code><small>{{ permission.descripcion }}</small></th>
           {% for role in roles %}<td class="center">
             <input type="checkbox" name="role_{{ role.id_rol }}" value="{{ permission.id_permiso }}"
               aria-label="{{ role.nombre }}: {{ permission.codigo }}"

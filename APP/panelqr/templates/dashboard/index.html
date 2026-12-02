@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Panel de control · Panel QR{% endblock %}
+{% block title %}Dashboard · Panel QR{% endblock %}
 {% block content %}
   <header class="page-heading">
-    <div><p class="eyebrow">Resumen</p><h1>Panel de control</h1>
+    <div><p class="eyebrow">Resumen</p><h1>Dashboard</h1>
       <p class="muted">Estado general de paneles y actividad del sistema.</p></div>
     <a class="button primary" href="{{ url_for('main.panel_list') }}">Consultar paneles</a>
   </header>
@@ -12,7 +12,7 @@
     <article class="card stat"><span>Usuarios activos</span><strong>{{ stats.usuarios_activos }}</strong></article>
     <article class="card stat"><span>Accesos denegados · 7 días</span><strong>{{ stats.denegados }}</strong></article>
   </section>
-  {% if 'auditoria.ver' in permissions() %}
+  {% if 'auditoria.ver' in current_permissions() %}
     <section class="card">
       <div class="card-heading"><h2>Actividad reciente</h2>
         <a href="{{ url_for('admin.audit') }}">Ver auditoría</a></div>

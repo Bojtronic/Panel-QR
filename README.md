@@ -55,6 +55,8 @@ explica cómo preparar la base desde PgAdmin 4 (Windows) o `psql` (Linux).
 La aplicación de demostración incluye tres cuentas y una contraseña común de
 prueba. Antes de usarla con información real, sustituye esas credenciales,
 configura HTTPS y define el almacenamiento autorizado para los documentos.
+Para usar el escáner desde un teléfono en la red local, consulta la guía de
+[HTTPS local en APP/README.md](./APP/README.md#https-local-para-usar-la-cámara-desde-un-móvil-linux).
 
 ## Alcance
 

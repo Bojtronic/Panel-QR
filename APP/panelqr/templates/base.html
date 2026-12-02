@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f1f33">
   <title>{% block title %}Panel QR{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
   {% block head %}{% endblock %}
 </head>
@@ -13,36 +14,45 @@
   <div class="shell">
     <nav class="side" aria-label="Navegación principal">
       <a class="brand" href="{{ url_for('main.dashboard') }}">
-        <span class="logo" aria-hidden="true">QR</span>
+        <img class="logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="">
         <span>Panel QR<small>Documentación técnica</small></span>
       </a>
-      <span class="nav-label">Operación</span>
-      <a class="nav-link" href="{{ url_for('main.dashboard') }}">Panel de control</a>
-      <a class="nav-link" href="{{ url_for('main.panel_list') }}">Paneles</a>
-      {% if 'usuario.gestionar' in permissions() %}
-        <span class="nav-label">Administración</span>
-        <a class="nav-link" href="{{ url_for('admin.users') }}">Usuarios</a>
-      {% endif %}
-      {% if 'permiso.gestionar' in permissions() %}
-        <a class="nav-link" href="{{ url_for('admin.permissions') }}">Permisos</a>
-      {% endif %}
-      {% if 'auditoria.ver' in permissions() %}
-        <a class="nav-link" href="{{ url_for('admin.audit') }}">Auditoría</a>
-      {% endif %}
-      <div class="side-spacer"></div>
       <div class="side-account">
-        <span class="avatar">{{ current_user.nombre[:1]|upper }}</span>
-        <span class="account-name">{{ current_user.nombre }}<small>{{ current_user.roles|join(', ') }}</small></span>
+        <div class="account-identity">
+          <span class="avatar">{{ current_user.nombre[:1]|upper }}</span>
+          <div class="account-details">
+            <strong class="account-name">{{ current_user.nombre }}</strong>
+            <span class="account-email" title="{{ current_user.email }}">{{ current_user.email }}</span>
+            <div class="account-role">
+              <span>Rol</span>
+              <strong>{{ current_user.roles|join(', ') }}</strong>
+            </div>
+          </div>
+        </div>
         <form method="post" action="{{ url_for('auth.logout') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="link-button" type="submit">Salir</button>
+          <button class="logout-button" type="submit">Cerrar sesión</button>
         </form>
+      </div>
+      <div class="nav-items">
+        <span class="nav-label">Operación</span>
+        <a class="nav-link" href="{{ url_for('main.dashboard') }}">Dashboard</a>
+        <a class="nav-link" href="{{ url_for('main.panel_list') }}">Paneles</a>
+        {% if 'usuario.gestionar' in current_permissions() %}
+          <span class="nav-label">Administración</span>
+          <a class="nav-link" href="{{ url_for('admin.users') }}">Usuarios</a>
+        {% endif %}
+        {% if 'permiso.gestionar' in current_permissions() %}
+          <a class="nav-link" href="{{ url_for('admin.permissions') }}">Permisos</a>
+        {% endif %}
+        {% if 'auditoria.ver' in current_permissions() %}
+          <a class="nav-link" href="{{ url_for('admin.audit') }}">Auditoría</a>
+        {% endif %}
       </div>
     </nav>
     <div class="workspace">
       <header class="topbar">
         <span class="muted">Panel QR / <a href="{{ url_for('main.dashboard') }}">Inicio</a></span>
-        <span class="topbar-user">{{ current_user.email }}</span>
       </header>
       <main class="content">
         {% with messages = get_flashed_messages(with_categories=true) %}

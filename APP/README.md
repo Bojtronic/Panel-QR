@@ -25,8 +25,9 @@ se valida en el servidor.
 
 - Python 3.10 o posterior.
 - PostgreSQL 13 o posterior.
-- HTTPS para el despliegue; los navegadores requieren un contexto seguro para
-  habilitar la cámara.
+- Para escanear desde otro dispositivo, HTTPS en la red local; los navegadores
+  solo permiten cámara en un contexto seguro. Consulta “HTTPS local para usar
+  la cámara desde un móvil”.
 
 ## Instalación local
 
@@ -45,25 +46,15 @@ maestro crea `panel_qr`, se conecta y ejecuta en orden `01_create_tables.sql`,
 
 Configura un rol de aplicación con permisos sobre la base y el esquema
 `public`. No uses el usuario superadministrador de PostgreSQL para ejecutar la
-aplicación. Luego:
+aplicación. Después de crear las tablas, las relaciones y los datos de
+demostración, ejecuta [BD/04_configure_app_role.sql](../BD/04_configure_app_role.sql)
+con una cuenta administradora de PostgreSQL. Reemplaza primero
+`CAMBIAR_PASSWORD` por la contraseña que usarás en `APP/.env`. El script crea
+el rol si no existe, actualiza su contraseña si ya existe y concede permisos.
 
-```sh
-psql -U postgres -d panel_qr
-```
-
-En Query Tool de PgAdmin, conectado a `panel_qr`, o en una sesión de `psql`,
-crea el usuario de aplicación. Sustituye la contraseña y no la guardes en el
-repositorio:
-
-```sql
-CREATE ROLE panelqr LOGIN PASSWORD 'CAMBIAR_PASSWORD';
-GRANT CONNECT ON DATABASE panel_qr TO panelqr;
-GRANT USAGE ON SCHEMA public TO panelqr;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO panelqr;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO panelqr;
-```
-
-Si usas `psql`, sal de la consola con `\q` después de ejecutar las sentencias.
+La contraseña del servidor con la que PgAdmin se conecta y la contraseña de
+`panelqr` son independientes. Crear o borrar la base `panel_qr` tampoco crea
+ni elimina el rol `panelqr`.
 
 ### Instalar y arrancar en Windows (PowerShell)
 
@@ -100,8 +91,113 @@ flask --app run.py run --debug
 ```
 
 En ambos sistemas, abre `http://127.0.0.1:5000`. El comando anterior inicia el
-servidor de desarrollo; no lo uses como servidor de producción. Para probar
-el escáner con cámara se requiere HTTPS o `localhost` y un navegador compatible.
+servidor de desarrollo; no lo uses como servidor de producción.
+
+### HTTPS local para usar la cámara desde un móvil (Linux)
+
+Para consultar la aplicación desde un teléfono, conecta ambos dispositivos a
+la misma red Wi-Fi. HTTP puede servir para probar el sitio, pero la mayoría de
+navegadores móviles bloquea la cámara en una dirección HTTP con IP local.
+`localhost` solo se considera seguro en el dispositivo donde se ejecuta el
+navegador; por eso no habilita la cámara del teléfono cuando se abre la IP de
+la laptop.
+
+Los siguientes pasos crean una autoridad certificadora local con `mkcert`,
+generan un certificado para la IP de la laptop y permiten que el teléfono
+confíe en HTTPS. Este procedimiento es para desarrollo/pruebas en una red
+privada, no para publicar el servidor en Internet.
+
+1. Instala `mkcert` en la laptop:
+
+   ```sh
+   sudo apt update
+   sudo apt install mkcert
+   ```
+
+2. Desde `APP`, inicializa la autoridad local y crea el certificado. Sustituye
+   `192.168.1.25` por la IP actual de la laptop en la red Wi-Fi (puedes
+   consultarla con `hostname -I`). Ejecuta estos comandos como tu usuario
+   normal, no con `sudo`:
+
+   ```sh
+   cd APP
+   mkcert -install
+   mkdir -p instance/certs
+   mkcert -cert-file instance/certs/panelqr.pem \
+     -key-file instance/certs/panelqr-key.pem \
+     192.168.1.25 localhost 127.0.0.1
+   ```
+
+   Se crean `instance/certs/panelqr.pem` y
+   `instance/certs/panelqr-key.pem`. No compartas la clave privada
+   `panelqr-key.pem`.
+
+3. Exporta únicamente el certificado raíz público para instalarlo en el
+   teléfono:
+
+   ```sh
+   CAROOT="$(mkcert -CAROOT)"
+   openssl x509 -in "$CAROOT/rootCA.pem" -outform DER \
+     -out "$HOME/Downloads/panelqr-rootCA.cer"
+   ```
+
+   Transfiere `~/Downloads/panelqr-rootCA.cer` al teléfono, por ejemplo por
+   cable USB. Instala el archivo como **certificado de CA**. En Android suele
+   estar en **Ajustes → Seguridad y privacidad → Más ajustes de seguridad →
+   Cifrado y credenciales → Instalar un certificado → Certificado de CA**.
+   En iPhone, abre el certificado y acepta el perfil en Ajustes; después ve a
+   **General → Información → Ajustes de confianza de certificados** y activa
+   la confianza completa para esa CA. Los nombres de los menús pueden variar
+   según el sistema operativo. Instala certificados de desarrollo solo en
+   dispositivos de confianza.
+
+   **Nunca transfieras `rootCA-key.pem`**: quien tenga esa clave podría emitir
+   certificados que el teléfono consideraría confiables.
+
+4. En `APP/.env`, configura `SESSION_COOKIE_SECURE=true` para HTTPS. Inicia el
+   servidor desde `APP` con el certificado:
+
+   ```sh
+   .venv/bin/flask --app run.py run \
+     --host=0.0.0.0 --port=5000 \
+     --cert=instance/certs/panelqr.pem \
+     --key=instance/certs/panelqr-key.pem
+   ```
+
+5. En el navegador del teléfono, conectado a la misma Wi-Fi, abre
+   `https://192.168.1.25:5000`, usando la IP incluida en el certificado. Inicia
+   sesión y abre **Paneles → Escanear con cámara**. Si la IP de la laptop
+   cambia, genera de nuevo el certificado con la nueva IP. Si vuelves a usar
+   HTTP, cambia `SESSION_COOKIE_SECURE=false` y reinicia Flask.
+
+El escáner usa `BarcodeDetector`; si el navegador no lo implementa, prueba
+Chrome actualizado o usa la búsqueda manual.
+
+Los QR generados por la aplicación contienen una URL de panel. Al escanearlos
+desde la página Paneles se abre directamente la ficha correspondiente. También
+se aceptan QR que contengan solo el código del panel.
+
+El tipo **Estado físico del panel** está disponible para cargar fotografías
+PNG o JPEG. En una base nueva se crea desde `03_seed_data.sql`; para una base
+existente que todavía no lo tenga, ejecuta una vez en Query Tool conectado a
+`panel_qr`:
+
+```sql
+INSERT INTO tipo_documento (nombre, descripcion)
+VALUES (
+    'Estado físico del panel',
+    'Fotografías del estado físico y condiciones visibles del panel'
+)
+ON CONFLICT (nombre) DO NOTHING;
+```
+
+Como alternativa a exportar variables, puedes guardarlas en `APP/.env` (una
+por línea, sin `export`) y ejecutar la aplicación desde `APP`. La aplicación
+carga ese archivo automáticamente; las variables ya definidas en el entorno
+tienen prioridad. `DATABASE_URL` debe usar la contraseña del rol PostgreSQL
+`panelqr`, no necesariamente la contraseña que PgAdmin usa para conectarse al
+servidor. Si la contraseña contiene caracteres reservados para URLs,
+codifícalos o usa una contraseña local que no los contenga.
 
 ### Cuentas de demostración
 

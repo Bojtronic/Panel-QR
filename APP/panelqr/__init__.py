@@ -5,6 +5,7 @@ import secrets
 from datetime import timedelta
 from pathlib import Path
 
+from dotenv import load_dotenv
 from flask import Flask, Response, current_app, g, redirect, render_template, session, url_for
 from flask_wtf.csrf import CSRFProtect
 
@@ -14,6 +15,7 @@ csrf = CSRFProtect()
 
 
 def create_app(test_config: dict | None = None) -> Flask:
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env")
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_mapping(
         SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32),
@@ -98,7 +100,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         user = getattr(g, "user", None)
         return {
             "current_user": user,
-            "permissions": lambda: user["permissions"] if user else set(),
+            "current_permissions": lambda: user["permissions"] if user else set(),
         }
 
     @app.after_request

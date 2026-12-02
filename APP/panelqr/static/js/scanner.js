@@ -16,19 +16,27 @@
   const report = (message) => { status.textContent = message; };
 
   const useResult = (value) => {
+    const result = value.trim();
     try {
-      const url = new URL(value, window.location.href);
-      if (url.origin === window.location.origin) {
-        const match = url.pathname.match(/^\/panel\/([^/]+)\/?$/);
-        if (match) {
-          window.location.assign(url.href);
+      const url = new URL(result, window.location.href);
+      const match = url.pathname.match(/^\/panel\/([^/]+)\/?$/);
+      if (match) {
+        const code = decodeURIComponent(match[1]);
+        if (/^[A-Za-z0-9._-]{1,128}$/.test(code)) {
+          window.location.assign(`/panel/${encodeURIComponent(code)}`);
           return;
         }
       }
     } catch {
-      // The decoded QR value may be a panel code rather than a URL.
+      // The decoded value may be a panel code rather than a URL.
     }
-    searchInput.value = value;
+
+    if (/^[A-Za-z0-9._-]{1,128}$/.test(result)) {
+      window.location.assign(`/panel/${encodeURIComponent(result)}`);
+      return;
+    }
+
+    searchInput.value = result;
     searchForm.requestSubmit();
   };
 
@@ -61,8 +69,12 @@
   };
 
   startButton.addEventListener("click", async () => {
+    if (!window.isSecureContext) {
+      report("Para usar la cámara, abre Panel QR mediante HTTPS. En el mismo dispositivo también funciona en localhost.");
+      return;
+    }
     if (!("BarcodeDetector" in window) || !navigator.mediaDevices?.getUserMedia) {
-      report("Este navegador no ofrece escaneo integrado. Busca por código o usa una imagen QR.");
+      report("Este navegador no ofrece escaneo QR con cámara. Prueba con Chrome actualizado o busca el código manualmente.");
       return;
     }
     try {
@@ -94,7 +106,7 @@
     const file = imageInput.files?.[0];
     if (!file) return;
     if (!("BarcodeDetector" in window)) {
-      report("Este navegador no puede leer imágenes QR. Busca por código.");
+      report("Este navegador no puede leer imágenes QR. Prueba con Chrome actualizado o busca el código manualmente.");
       return;
     }
     try {

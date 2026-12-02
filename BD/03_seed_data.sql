@@ -60,7 +60,8 @@ WHERE (u.email = 'tecnico1@panelqr.local' AND g.nombre = 'Edificio principal')
 INSERT INTO tipo_documento (nombre, descripcion) VALUES
     ('Ficha técnica', 'Datos técnicos generales del panel'),
     ('Procedimiento de mantenimiento', 'Instrucciones para mantenimiento'),
-    ('Diagrama eléctrico', 'Esquema eléctrico del panel');
+    ('Diagrama eléctrico', 'Esquema eléctrico del panel'),
+    ('Estado físico del panel', 'Fotografías del estado físico y condiciones visibles del panel');
 
 INSERT INTO repositorio (nombre, tipo, activo) VALUES
     ('Repositorio local', 'LOCAL', TRUE),

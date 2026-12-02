@@ -22,8 +22,11 @@ contemplado.
 3. `02_foreign_keys.sql`: añade claves foráneas e índices.
 4. `03_seed_data.sql`: inserta los roles, permisos, cuentas, paneles y
    documentos de demostración.
-5. `panelQR_BD.sql`: archivo maestro para `psql`; ejecuta los pasos anteriores
-   en orden.
+5. `04_configure_app_role.sql`: crea o actualiza el rol de conexión de la
+   aplicación y concede permisos sobre la base.
+6. `panelQR_BD.sql`: archivo maestro para `psql`; crea la base, las tablas,
+   relaciones y los datos de demostración. La configuración del rol se ejecuta
+   aparte para no guardar una contraseña en el archivo maestro.
 
 ## Opción A: PgAdmin 4 en Windows
 
@@ -45,10 +48,29 @@ durante la instalación (el puerto por defecto es `5432`).
    - `01_create_tables.sql`
    - `02_foreign_keys.sql`
    - `03_seed_data.sql`
+   - `04_configure_app_role.sql`
 
 En cada paso, puedes abrir el archivo desde Query Tool o copiar su contenido y
 ejecutarlo con **Execute/Refresh (F5)**. Verifica que Query Tool esté conectado
-a la base `panel_qr` antes de ejecutar.
+a la base `panel_qr` antes de ejecutar. Ejecuta `04_configure_app_role.sql`
+con una cuenta administradora de PostgreSQL y, antes de ejecutarlo, reemplaza
+`CAMBIAR_PASSWORD` por la contraseña que configurarás en `APP/.env`. El rol
+`panelqr` es del servidor PostgreSQL, no de la base; borrar y volver a crear
+`panel_qr` no borra ese rol. Este script también actualiza su contraseña y se
+puede volver a ejecutar tras recrear la base.
+
+El tipo **Estado físico del panel** para fotografías queda incluido en
+`03_seed_data.sql` para bases nuevas. En una base existente que todavía no lo
+tenga, ejecuta una vez en Query Tool conectado a `panel_qr`:
+
+```sql
+INSERT INTO tipo_documento (nombre, descripcion)
+VALUES (
+    'Estado físico del panel',
+    'Fotografías del estado físico y condiciones visibles del panel'
+)
+ON CONFLICT (nombre) DO NOTHING;
+```
 
 > No ejecutes `00_create_database.sql` desde Query Tool: la base ya se creó
 > desde la interfaz. El archivo maestro `panelQR_BD.sql` sí está pensado para
@@ -88,24 +110,33 @@ psql -U postgres -d panel_qr -f BD/02_foreign_keys.sql
 psql -U postgres -d panel_qr -f BD/03_seed_data.sql
 ```
 
+Después, configura la contraseña de `panelqr` y sus permisos ejecutando
+`BD/04_configure_app_role.sql` desde PgAdmin, o adapta el marcador de contraseña
+y ejecuta el archivo desde la raíz del proyecto:
+
+```sh
+psql -U postgres -d panel_qr -f BD/04_configure_app_role.sql
+```
+
 ## Cuenta de aplicación
 
 La aplicación debe conectarse con un usuario PostgreSQL de propósito
 específico, no con la cuenta superadministradora. Después de crear las tablas,
-un administrador puede abrir Query Tool en PgAdmin o `psql` conectado a
-`panel_qr` y ejecutar lo siguiente, sustituyendo la contraseña:
+ejecuta `04_configure_app_role.sql` en Query Tool conectado a `panel_qr` como
+administrador. Edita antes la contraseña de ejemplo del archivo. El script
+crea el rol si falta, actualiza su contraseña y concede los permisos
+necesarios; también se puede volver a ejecutar si el rol ya existe.
 
-```sql
-CREATE ROLE panelqr LOGIN PASSWORD 'CAMBIAR_PASSWORD';
-GRANT CONNECT ON DATABASE panel_qr TO panelqr;
-GRANT USAGE ON SCHEMA public TO panelqr;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO panelqr;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO panelqr;
+La contraseña usada para iniciar sesión en PgAdmin autentica tu conexión
+administrativa al servidor y no configura la contraseña de `panelqr`. La
+aplicación necesita la contraseña definida para ese rol. Pon exactamente la
+misma en `DATABASE_URL` dentro de `APP/.env`, por ejemplo:
+
+```text
+DATABASE_URL=postgresql://panelqr:CAMBIAR_PASSWORD@127.0.0.1:5432/panel_qr
 ```
 
-Si el rol ya existe, cambia su contraseña con `ALTER ROLE` en lugar de volver
-a ejecutar `CREATE ROLE`. Consulta [APP/README.md](../APP/README.md) para
-configurar la conexión de la aplicación.
+Consulta [APP/README.md](../APP/README.md) para arrancar la aplicación.
 
 ## Datos de demostración
 
