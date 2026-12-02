@@ -149,6 +149,48 @@ Las cuentas son:
 
 Las tres usan `PanelQR2026!`. Cámbialas antes de usar información real.
 
+## Preparar PostgreSQL para un despliegue
+
+En producción, aloja PostgreSQL en un servidor administrado o en una red
+privada. No expongas el puerto `5432` a Internet. Permite conexiones solo
+desde el servidor de Panel QR y desde equipos administrativos autorizados;
+configura TLS para conexiones remotas si el servicio de base de datos lo
+ofrece.
+
+Usa el rol `panelqr` para la aplicación y conserva una cuenta administradora
+separada para mantenimiento. Guarda la URL de conexión en el almacén de
+secretos del servicio o en un archivo de entorno protegido, no en Git ni en
+comandos compartidos. Si la contraseña contiene caracteres reservados para
+URL, codifícalos correctamente en `DATABASE_URL`.
+
+Los scripts `01_create_tables.sql`, `02_foreign_keys.sql` y `03_seed_data.sql`
+inicializan una base vacía; no son migraciones y no deben repetirse en una base
+con información. El archivo maestro `panelQR_BD.sql` **no** ejecuta
+`04_configure_app_role.sql`; ese paso se realiza aparte con una cuenta
+administradora.
+
+El seed incorpora cuentas de demostración con una contraseña pública de
+prueba, además de paneles y documentos de ejemplo. Tras inicializar una
+instalación real, cambia la contraseña de la cuenta administradora y elimina o
+desactiva las cuentas de prueba; crea credenciales individuales para los
+usuarios finales.
+
+### Copias de seguridad
+
+La base de datos no contiene los archivos subidos. Respalda la base y el
+directorio `UPLOAD_FOLDER` por separado y conserva ambas copias bajo la misma
+política de retención. Por ejemplo, con `DATABASE_URL` configurada en el
+entorno:
+
+```sh
+pg_dump --format=custom --no-owner --file=panel_qr.dump "$DATABASE_URL"
+```
+
+Restringe y cifra las copias, almacénalas fuera del servidor y prueba
+periódicamente restaurarlas en una base y un directorio aislados. Una copia de
+la base sin sus archivos (o viceversa) puede dejar documentos inaccesibles.
+La guía de operación y restauración está en [../APP/README.md](../APP/README.md).
+
 ## Normalización
 
 El modelo está diseñado hasta tercera forma normal:

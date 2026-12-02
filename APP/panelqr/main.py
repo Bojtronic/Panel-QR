@@ -243,9 +243,28 @@ def panel_detail(code: str):
 @bp.get("/panel/<string:code>/qr")
 @login_required
 def panel_qr(code: str):
+    panel = _get_panel_for_qr(code)
+    return _panel_qr_png(panel["codigo_qr"])
+
+
+@bp.get("/panel/<string:code>/qr/download")
+@login_required
+def download_panel_qr(code: str):
+    panel = _get_panel_for_qr(code)
+    return _panel_qr_png(panel["codigo_qr"], as_attachment=True)
+
+
+@bp.get("/panel/<string:code>/qr/print")
+@login_required
+def print_panel_qr(code: str):
+    panel = _get_panel_for_qr(code)
+    return render_template("panels/qr_print.html", panel=panel)
+
+
+def _get_panel_for_qr(code: str) -> dict:
     require_permission("panel.ver")
     panel = fetch_one(
-        "SELECT id_panel, codigo_qr FROM panel WHERE codigo_qr = %s",
+        "SELECT id_panel, codigo_qr, nombre FROM panel WHERE codigo_qr = %s",
         (code,),
     )
     if panel is None:
@@ -253,12 +272,25 @@ def panel_qr(code: str):
     if not can_access_panel(panel["id_panel"]):
         record_audit("CONSULTA_QR", "panel", code, "DENEGADO")
         abort(404)
+    return panel
+
+
+def _panel_qr_png(code: str, *, as_attachment: bool = False):
     target = url_for("main.panel_detail", code=code, _external=True)
     image = qrcode.make(target)
     output = BytesIO()
     image.save(output, format="PNG")
     output.seek(0)
-    return send_file(output, mimetype="image/png", max_age=0)
+    options = {
+        "mimetype": "image/png",
+        "max_age": 0,
+    }
+    if as_attachment:
+        from werkzeug.utils import secure_filename
+
+        filename = secure_filename(f"panel-{code}-qr.png") or "panel-qr.png"
+        options.update(as_attachment=True, download_name=filename)
+    return send_file(output, **options)
 
 
 @bp.route("/panel/<string:code>/documents/new", methods=("GET", "POST"))

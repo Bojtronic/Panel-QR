@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QR {{ panel.codigo_qr }} · Panel QR</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/qr-print.css') }}">
+  <script src="{{ url_for('static', filename='js/qr-print.js') }}" defer></script>
+</head>
+<body>
+  <main class="print-layout">
+    <div class="print-actions">
+      <button id="print-qr" type="button">Imprimir esta página</button>
+      <a href="{{ url_for('main.download_panel_qr', code=panel.codigo_qr) }}">Descargar PNG</a>
+    </div>
+    <article class="qr-sheet">
+      <p class="qr-label">IDENTIFICACIÓN DE PANEL</p>
+      <h1>{{ panel.nombre }}</h1>
+      <p class="panel-code">{{ panel.codigo_qr }}</p>
+      <img
+        src="{{ url_for('main.panel_qr', code=panel.codigo_qr) }}"
+        alt="Código QR del panel {{ panel.codigo_qr }}"
+      >
+      <p class="scan-instruction">Escanee el código QR para consultar la información y documentación de este panel.</p>
+    </article>
+  </main>
+</body>
+</html>

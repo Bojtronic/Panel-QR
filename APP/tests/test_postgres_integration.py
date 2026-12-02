@@ -50,6 +50,13 @@ class PostgresWorkflowTests(unittest.TestCase):
         qr = client.get("/panel/P-001/qr")
         self.assertEqual(qr.status_code, 200)
         self.assertEqual(qr.mimetype, "image/png")
+        downloaded_qr = client.get("/panel/P-001/qr/download")
+        self.assertEqual(downloaded_qr.status_code, 200)
+        self.assertEqual(downloaded_qr.mimetype, "image/png")
+        self.assertIn("attachment;", downloaded_qr.headers["Content-Disposition"])
+        print_qr = client.get("/panel/P-001/qr/print")
+        self.assertEqual(print_qr.status_code, 200)
+        self.assertIn(b"Imprimir esta p\xc3\xa1gina", print_qr.data)
         self.assertEqual(client.get("/admin/users").status_code, 200)
         self.assertEqual(client.get("/admin/audit").status_code, 200)
         with psycopg.connect(DATABASE_URL) as connection:

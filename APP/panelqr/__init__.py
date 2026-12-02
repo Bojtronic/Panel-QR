@@ -8,6 +8,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from flask import Flask, Response, current_app, g, redirect, render_template, session, url_for
 from flask_wtf.csrf import CSRFProtect
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .database import fetch_all, fetch_one, init_app
 
@@ -30,11 +31,24 @@ def create_app(test_config: dict | None = None) -> Flask:
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE", "false").lower()
         == "true",
+        PROXY_FIX_X_FOR=int(os.environ.get("PROXY_FIX_X_FOR", "0")),
+        PROXY_FIX_X_PROTO=int(os.environ.get("PROXY_FIX_X_PROTO", "0")),
+        PROXY_FIX_X_HOST=int(os.environ.get("PROXY_FIX_X_HOST", "0")),
+        PROXY_FIX_X_PORT=int(os.environ.get("PROXY_FIX_X_PORT", "0")),
         PERMANENT_SESSION_LIFETIME=timedelta(minutes=30),
         WTF_CSRF_TIME_LIMIT=3600,
     )
     if test_config:
         app.config.update(test_config)
+
+    proxy_fix_options = {
+        "x_for": app.config["PROXY_FIX_X_FOR"],
+        "x_proto": app.config["PROXY_FIX_X_PROTO"],
+        "x_host": app.config["PROXY_FIX_X_HOST"],
+        "x_port": app.config["PROXY_FIX_X_PORT"],
+    }
+    if any(proxy_fix_options.values()):
+        app.wsgi_app = ProxyFix(app.wsgi_app, **proxy_fix_options)
 
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
     Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
@@ -110,8 +124,8 @@ def create_app(test_config: dict | None = None) -> Flask:
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault(
             "Content-Security-Policy",
-            "default-src 'self'; img-src 'self' data:; style-src 'self'; "
-            "script-src 'self'; object-src 'self'; base-uri 'self'; "
+            "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; "
+            "script-src 'self'; worker-src 'self' blob:; object-src 'self'; base-uri 'self'; "
             "form-action 'self'; frame-ancestors 'self'",
         )
         return response

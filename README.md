@@ -1,67 +1,63 @@
 # Panel QR
 
-Panel QR es un sistema interno para que los colaboradores autorizados
-encuentren la documentación técnica correcta de un panel eléctrico desde un
-teléfono, una tableta o una computadora.
+Panel QR es una aplicación web para que personal autorizado consulte la
+información y documentación de paneles eléctricos desde una computadora, una
+tableta o un celular. Un administrador puede mantener los paneles, usuarios,
+permisos y documentos desde la misma aplicación.
 
-## ¿Qué problema resuelve?
+## Funciones
 
-La información de un equipo suele estar repartida en carpetas, correos o
-archivos con nombres difíciles de identificar. Esto hace más lenta la consulta
-durante una revisión o un mantenimiento, y aumenta el riesgo de usar una
-versión antigua.
+- Buscar paneles por código, nombre o ubicación y abrir su ficha.
+- Escanear un QR con la cámara o leerlo desde un archivo de imagen.
+- Descargar el QR de un panel como PNG o preparar una hoja A4 para imprimir.
+- Consultar documentos vigentes y el historial de versiones.
+- Administrar cuentas, roles y acceso por grupos o paneles.
+- Registrar eventos relevantes para auditoría.
 
-Panel QR vincula cada panel con un código QR permanente. Al escanearlo o buscar
-su código, el usuario autenticado llega a la ficha del equipo y consulta los
-documentos disponibles. Actualizar un documento no requiere cambiar el QR: el
-sistema conserva las versiones anteriores y marca la más reciente como vigente.
+Se requiere iniciar sesión. La aplicación autoriza en el servidor el acceso a
+los paneles y documentos; los archivos cargados no se publican como archivos
+estáticos.
 
-## ¿Qué permite hacer?
+## Inicio rápido y guías
 
-- Identificar un panel por QR o localizarlo por código, nombre o ubicación.
-- Consultar información de ubicación, grupo y estado del equipo.
-- Abrir fichas técnicas, diagramas, procedimientos y otros documentos desde el
-  navegador.
-- Consultar la versión vigente y revisar el historial documental.
-- Administrar usuarios, roles y acceso a grupos o paneles.
-- Registrar acciones relevantes para trazabilidad y auditoría.
+1. Prepara PostgreSQL y el rol de conexión siguiendo
+   [BD/README.md](./BD/README.md).
+2. Instala y ejecuta la aplicación para desarrollo, o despliega una instancia
+   de producción, siguiendo [APP/README.md](./APP/README.md).
 
-El acceso a la documentación no es público: el usuario debe iniciar sesión y
-solo puede consultar los paneles que tiene autorizados.
+La guía de aplicación cubre desarrollo en Windows/Linux, HTTPS de prueba en una
+red local, despliegue Linux con servidor WSGI y proxy TLS, despliegue en nube,
+acceso desde celulares, almacenamiento persistente, copias de seguridad y
+operación.
 
-## Roles de ejemplo
+## Modos de uso
 
-- **ADMIN:** administra paneles, usuarios, permisos y auditoría.
-- **TECNICO:** consulta los paneles y documentos que le fueron asignados.
+- **Desarrollo:** servidor Flask local, datos de prueba y acceso desde la
+  computadora de desarrollo. No es un modo de producción.
+- **Producción en red local:** servidor estable dentro de la organización,
+  PostgreSQL, HTTPS con certificado confiable por los celulares y reglas de red
+  que permitan llegar desde la Wi-Fi corporativa.
+- **Producción en nube:** aplicación y PostgreSQL protegidos, HTTPS con un
+  dominio público y certificados de confianza, y almacenamiento persistente
+  para documentos. Los celulares deben poder alcanzar el dominio desde la red
+  desde la que consultan.
 
-Los roles y asignaciones pueden ajustarse desde la aplicación.
+En todos los modos, la cámara del celular requiere un contexto HTTPS confiable.
+`localhost` solo es seguro en el mismo dispositivo donde se abre el navegador.
 
-## Organización del proyecto
+## Seguridad antes de usar datos reales
 
-- [APP/](./APP): aplicación web y guía
-  de instalación y puesta en marcha.
-- [BD/](./BD): scripts PostgreSQL,
-  datos de demostración y guía para PgAdmin 4 o línea de comandos.
-- [Recursos/](./Recursos): documento de
-  planeamiento y mockups de referencia.
+Los scripts de inicialización crean cuentas y datos de demostración, incluida
+una contraseña compartida conocida. Cambia la contraseña del administrador,
+desactiva o elimina las cuentas de prueba y reemplaza la clave secreta antes de
+habilitar el acceso a usuarios reales. No publiques `APP/.env`, certificados
+privados, copias de la base ni documentos. Limita la conectividad de PostgreSQL
+y usa HTTPS en producción.
 
-## Ponerlo en marcha
+## Estructura
 
-Para instalar dependencias, configurar la base de datos, crear las cuentas de
-demostración y ejecutar el sitio, sigue primero la guía de
-[APP/README.md](./APP/README.md). La guía de [BD/README.md](./BD/README.md)
-explica cómo preparar la base desde PgAdmin 4 (Windows) o `psql` (Linux).
-
-La aplicación de demostración incluye tres cuentas y una contraseña común de
-prueba. Antes de usarla con información real, sustituye esas credenciales,
-configura HTTPS y define el almacenamiento autorizado para los documentos.
-Para usar el escáner desde un teléfono en la red local, consulta la guía de
-[HTTPS local en APP/README.md](./APP/README.md#https-local-para-usar-la-cámara-desde-un-móvil-linux).
-
-## Alcance
-
-Esta versión es una base funcional para validar el flujo del negocio. Incluye
-almacenamiento local de documentos PDF e imágenes y deja el diseño preparado
-para evaluar repositorios externos en una etapa posterior. La cámara requiere
-un navegador compatible y un contexto seguro; la búsqueda manual sigue
-disponible.
+- [APP/](./APP): aplicación web, pruebas e instrucciones de instalación y
+  despliegue.
+- [BD/](./BD): scripts PostgreSQL, datos de demostración y guía de preparación
+  y respaldo de la base.
+- [Recursos/](./Recursos): material de planeamiento y mockups.

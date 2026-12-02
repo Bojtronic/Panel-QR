@@ -242,7 +242,9 @@ tbody tr:hover { background: #fafbfd; }
 .file-button { cursor: pointer; }
 #qr-image { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
 .search-form input { flex: 1; min-width: 0; }
-.scanner-video { width: min(100% - 36px, 480px); max-height: 340px; margin: 14px 18px 0; border-radius: 8px; background: #0f1b2d; }
+.scanner-preview { position: relative; width: min(100% - 36px, 480px); margin: 14px 18px 0; overflow: hidden; border-radius: 8px; background: #0f1b2d; }
+.scanner-video { display: block; width: 100%; max-height: 60vh; object-fit: cover; }
+.scanner-guide { position: absolute; inset: 12% 18%; border: 3px solid #fff; border-radius: 12px; box-shadow: 0 0 0 999px rgb(15 27 45 / 28%); pointer-events: none; }
 .panel-list { display: flex; flex-direction: column; }
 .panel-row {
   min-width: 0;

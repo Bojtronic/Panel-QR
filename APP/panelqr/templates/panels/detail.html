@@ -12,6 +12,10 @@
     <div class="qr-card">
       <img src="{{ url_for('main.panel_qr', code=panel.codigo_qr) }}" alt="Código QR de {{ panel.codigo_qr }}">
       <span class="muted">Enlace permanente al panel</span>
+      <div class="qr-actions">
+        <a class="button secondary small" href="{{ url_for('main.download_panel_qr', code=panel.codigo_qr) }}">Descargar PNG</a>
+        <a class="button secondary small" href="{{ url_for('main.print_panel_qr', code=panel.codigo_qr) }}" target="_blank" rel="noopener">Preparar impresión</a>
+      </div>
     </div>
   </section>
   {% if can_edit %}
